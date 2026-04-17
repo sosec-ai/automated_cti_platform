@@ -1,0 +1,10 @@
+[Unit]
+Description=Run Closed Loop CTI on boot cadence
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+Unit=closed-loop-cti.service
+
+[Install]
+WantedBy=timers.target

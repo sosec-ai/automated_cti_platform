@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.codex
+.pytest_cache/
+data/
+.env
+config/config.ini
+config/config.ini.save
+deployment/local-soc/.env
+deployment/local-soc/vendor/
+deployment/local-soc/secrets/*
+!deployment/local-soc/secrets/README.md

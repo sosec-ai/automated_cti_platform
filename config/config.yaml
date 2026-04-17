@@ -1,0 +1,106 @@
+app:
+  name: closed_loop_cti_platform
+  environment: local
+  log_level: INFO
+  schedule_interval_seconds: 60
+  request_timeout_seconds: 15
+  retry_attempts: 3
+  retry_backoff_seconds: 2
+
+paths:
+  data_dir: ./data
+  sqlite_db: ./data/cti_soc.db
+  misp_state_file: ./data/misp_state.json
+  siem_json_export: ./data/wazuh_iocs.json
+  siem_cdb_export: ./data/wazuh_iocs.cdb
+  siem_stream_export: ./data/wazuh_iocs.jsonl
+  siem_events_input: ./data/wazuh_events.jsonl
+  feed_metrics_file: ./data/feed_metrics.json
+
+feeds:
+  - name: openphish_live
+    type: http_get
+    enabled: true
+    stale_after_seconds: 21600
+    url: https://openphish.com/feed.txt
+    headers:
+      Accept: text/plain
+    method: GET
+    parser: openphish
+  - name: urlhaus_live
+    type: http_get
+    enabled: true
+    stale_after_seconds: 21600
+    url: https://urlhaus.abuse.ch/downloads/csv_online/
+    headers:
+      Accept: text/csv
+    method: GET
+    parser: urlhaus
+  - name: threatfox_live
+    type: http_post
+    enabled: true
+    stale_after_seconds: 21600
+    url: https://threatfox-api.abuse.ch/api/v1/
+    headers:
+      Accept: application/json
+      Content-Type: application/json
+    method: POST
+    body:
+      query: get_iocs
+      days: 3
+    parser: threatfox
+  - name: malwarebazaar_live
+    type: http_post
+    enabled: true
+    stale_after_seconds: 21600
+    url: https://mb-api.abuse.ch/api/v1/
+    headers:
+      Accept: application/json
+      Content-Type: application/json
+    method: POST
+    body:
+      query: get_recent
+    parser: malwarebazaar
+
+misp:
+  simulate: false
+  base_url: ${ENV:MISP_URL}
+  api_key: ${ENV_OR_FILE:MISP_API_KEY}
+  verify_tls: false
+  distribution: 0
+  threat_level_id: 2
+  analysis: 2
+  publish: false
+  event_info_prefix: "ClosedLoop CTI IOC Batch"
+  tags:
+    - tlp:amber
+    - workflow:ingest
+    - source:closed_loop_cti
+
+siem:
+  wazuh_rule_group: cti,attack
+  cdb_label: malicious
+  events_format: jsonl
+  stream_mode: append
+  input_source: file
+  api_url: ${ENV:WAZUH_API_URL}
+  api_username: ${ENV_OR_FILE:WAZUH_API_USERNAME}
+  api_password: ${ENV_OR_FILE:WAZUH_API_PASSWORD}
+  api_verify_tls: false
+  api_auth_endpoint: /security/user/authenticate?raw=true
+  api_events_endpoint: /cti/events
+  api_events_method: GET
+  api_events_query:
+    limit: 100
+  api_response_items_path: data.affected_items
+
+soar:
+  simulate: false
+  shuffle_webhook_url: ${ENV:SHUFFLE_WEBHOOK_URL}
+  response_webhook_url: ${ENV:SHUFFLE_RESPONSE_WEBHOOK_URL}
+  api_key: ${ENV_OR_FILE:SHUFFLE_API_KEY}
+  playbooks:
+    critical: block_and_isolate
+    high: isolate_host
+    medium: enrich_and_notify
+    low: notify_only

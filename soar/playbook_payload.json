@@ -1,0 +1,15 @@
+{
+  "title": "Closed-loop CTI Alert",
+  "workflow": "ioc_response",
+  "actions": [
+    "enrich_ioc",
+    "create_case",
+    "block_ip",
+    "isolate_host"
+  ],
+  "required_fields": [
+    "ioc",
+    "severity",
+    "enrichment"
+  ]
+}

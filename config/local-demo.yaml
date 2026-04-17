@@ -1,0 +1,73 @@
+app:
+  name: closed_loop_cti_platform
+  environment: local-demo
+  log_level: INFO
+  schedule_interval_seconds: 60
+  request_timeout_seconds: 15
+  retry_attempts: 3
+  retry_backoff_seconds: 2
+
+paths:
+  data_dir: ./data
+  sqlite_db: ./data/cti_soc.db
+  misp_state_file: ./data/misp_state.json
+  siem_json_export: ./data/wazuh_iocs.json
+  siem_cdb_export: ./data/wazuh_iocs.cdb
+  siem_stream_export: ./data/wazuh_iocs.jsonl
+  siem_events_input: ./data/wazuh_events.jsonl
+  feed_metrics_file: ./data/feed_metrics.json
+
+feeds:
+  - name: demo_feed_a
+    type: mock
+    enabled: true
+    payload:
+      - IOC 185.220.101.1 and http://bad.example/login
+  - name: demo_feed_b
+    type: mock
+    enabled: true
+    payload:
+      - IOC 185.220.101.1 and https://evil.test/portal
+
+misp:
+  simulate: true
+  base_url: https://localhost:8443
+  api_key: demo
+  verify_tls: false
+  distribution: 0
+  threat_level_id: 2
+  analysis: 2
+  publish: false
+  event_info_prefix: "ClosedLoop CTI IOC Batch"
+  tags:
+    - tlp:amber
+    - workflow:ingest
+    - source:closed_loop_cti
+
+siem:
+  wazuh_rule_group: cti,attack
+  cdb_label: malicious
+  events_format: jsonl
+  stream_mode: append
+  input_source: file
+  api_url: https://localhost:55000
+  api_username: wazuh-wui
+  api_password: MyS3cr37P450r.*-
+  api_verify_tls: false
+  api_auth_endpoint: /security/user/authenticate?raw=true
+  api_events_endpoint: /security/events
+  api_events_method: GET
+  api_events_query:
+    limit: 100
+  api_response_items_path: data.affected_items
+
+soar:
+  simulate: true
+  shuffle_webhook_url: http://localhost:3001/api/v1/hooks/cti-ingest
+  response_webhook_url: http://localhost:3001/api/v1/hooks/cti-response
+  api_key: ""
+  playbooks:
+    critical: block_and_isolate
+    high: isolate_host
+    medium: enrich_and_notify
+    low: notify_only

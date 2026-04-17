@@ -1,0 +1,14 @@
+[Unit]
+Description=Closed Loop CTI Scheduler
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=sola
+WorkingDirectory=/home/sola/automated_cti_platform
+EnvironmentFile=/home/sola/automated_cti_platform/deployment/local-soc/.env
+ExecStart=/bin/bash -lc 'python3 /home/sola/automated_cti_platform/main.py --config /home/sola/automated_cti_platform/config/config.yaml'
+
+[Install]
+WantedBy=multi-user.target

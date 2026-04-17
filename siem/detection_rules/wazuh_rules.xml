@@ -1,0 +1,16 @@
+<group name="cti,attack,closed-loop">
+  <rule id="100500" level="12">
+    <if_group>firewall,proxy</if_group>
+    <list field="srcip" lookup="address_match_key">etc/lists/wazuh_iocs.cdb</list>
+    <description>CTI IOC match on source IP from MISP synchronized feed</description>
+    <options>alert_by_email</options>
+    <group>threat_intel,network,srcip_match</group>
+  </rule>
+
+  <rule id="100501" level="10">
+    <if_group>proxy</if_group>
+    <field name="url">\S+</field>
+    <description>Proxy event ready for CTI URL matching workflow</description>
+    <group>threat_intel,web,url_match</group>
+  </rule>
+</group>
